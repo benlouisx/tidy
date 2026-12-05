@@ -1,0 +1,14 @@
+# Build output
+.build/
+.swiftpm/
+dist/
+*.xcodeproj/xcuserdata/
+DerivedData/
+
+# Internal notes and old development screenshots (kept locally, not published)
+NOTES.md
+screens-*.png
+screens-*.jpg
+
+# macOS
+.DS_Store

@@ -244,6 +244,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             AppModel.shared.start()
             Updates.shared.start(isTest: AppModel.shared.env.isTest)
             let args = Dev.args
+            #if TIDY_DEV
+            if let i = args.firstIndex(of: "--trash-undo-check"), i + 1 < args.count {
+                DevChecks.trashUndo(image: URL(fileURLWithPath: args[i + 1]), whileNaming: args.contains("while-naming"))
+            }
+            #endif
             // --quiet: relaunched after a rebuild, so don't throw a window over whatever you're doing
             if !atLogin && AppModel.shared.hasOnboarded && !args.contains("--open-cleanup") && !args.contains("--preview-panels") && !args.contains("--quiet") {
                 AppModel.shared.openCleanup(AppModel.shared.env.downloads)

@@ -888,3 +888,18 @@ struct FileDrag: NSViewRepresentable {
         }
     }
 }
+
+#if TIDY_DEV
+// For DevChecks: the card that's up, and the note's button as if clicked.
+extension Polaroid {
+    var cardForCheck: PolaroidCard? { card }
+}
+
+extension HUD {
+    func clickActionForCheck() {
+        guard let run = model.undo else { return }
+        run()
+        hide()
+    }
+}
+#endif

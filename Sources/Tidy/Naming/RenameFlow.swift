@@ -65,9 +65,11 @@ final class RenameFlow {
         let r = Run(kind: kind, title: "Trashed \(file.lastPathComponent)", root: root.path, ops: [op])
         onNamed?(r)
         card.dismiss()
-        HUD.shared.show(symbol: "trash", text: "\(file.lastPathComponent) moved to the Trash") { [weak self] in
-            self?.onUndo?(r)
-        }
+        // the note holds the app's Undo itself, not this flow (which goes with the card), and stays
+        // a little longer than most: Undo puts the shot back and shows it on a card again
+        let undo = onUndo
+        HUD.shared.show(symbol: "trash", text: "\(file.lastPathComponent) moved to the Trash",
+                        action: "Undo", hold: 8, run: { undo?(r) })
     }
 
     /// Your name, from the card's box.
@@ -92,9 +94,10 @@ final class RenameFlow {
             // no card (or you closed it): rename, with a notice up top only if there never was a card
             defer { RenameFlow.inUse.remove(current.path) }
             if let f = fileName, rename(to: f), !quiet, !hadCard {
-                let r = run
-                HUD.shared.show(symbol: toastSymbol, text: "\(original) \u{2192} \(current.lastPathComponent)") { [weak self] in
-                    if let r { self?.onUndo?(r) }
+                // same here: nothing keeps this flow once it returns
+                let r = run, undo = onUndo
+                HUD.shared.show(symbol: toastSymbol, text: "\(original) \u{2192} \(current.lastPathComponent)") {
+                    if let r { undo?(r) }
                 }
             }
             return

@@ -183,6 +183,8 @@ final class PolaroidCard {
     var onRestored: ((URL, String) -> Void)?
     /// What the card says after Undo: "Back to its old name", "Back from the Trash".
     var restoredLine = "Back to its old name"
+    /// Its symbol: Undo's arrow, or another for a card that came back for another reason.
+    var restoredSymbol = "arrow.uturn.backward.circle.fill"
     /// The card's Trash button: the file itself goes to the Trash (set by RenameFlow).
     var onTrash: (() -> Void)?
     /// Runs once when the card goes, however it goes.
@@ -657,7 +659,7 @@ struct RenameCardView: View {
                     Spacer(minLength: 0)
                 case .restored:
                     // Undo: the shot is back, under the name macOS gave it, ready to name yourself
-                    Image(systemName: "arrow.uturn.backward.circle.fill")
+                    Image(systemName: card.restoredSymbol)
                         .font(.system(size: 20))
                         .foregroundStyle(.white, Brand.accent)
                     VStack(alignment: .leading, spacing: 2) {
@@ -843,11 +845,30 @@ struct FileDrag: NSViewRepresentable {
         private var downAt: NSPoint?
         private var dragging = false
 
+        /// When the last drag Tidy started began, until macOS says it ended. macOS can lose a drag
+        /// midway ("SendDragIPCMessage failed", and the end never comes); AppKit then refuses every
+        /// new drag from Tidy ("A previous drag has not finished") until Tidy quits. A press on a
+        /// card while one is still open can only mean that: no drag can be running under the mouse.
+        static var openSince: Date?
+
+        /// true: the last drag was lost, so Tidy restarts and brings this file's card back, ready
+        /// to drag. Only once a minute (Relaunch), so a Mac that keeps losing drags can't loop.
+        @discardableResult
+        static func recoverIfStuck(file: URL?) -> Bool {
+            guard let s = openSince, Date().timeIntervalSince(s) > 0.5 else { return false }
+            openSince = nil
+            NSLog("Tidy: the last drag never ended; restarting so the next one can start")
+            return Relaunch.now(showingCardFor: file)
+        }
+
         // the card's panel never takes focus; the first click still counts
         override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
         override func resetCursorRects() { addCursorRect(bounds, cursor: .openHand) }
 
-        override func mouseDown(with e: NSEvent) { downAt = e.locationInWindow; dragging = false }
+        override func mouseDown(with e: NSEvent) {
+            if Self.recoverIfStuck(file: url?()) { return }
+            downAt = e.locationInWindow; dragging = false
+        }
 
         override func mouseDragged(with e: NSEvent) {
             guard !dragging, let d = downAt, let src = url?() else { return }
@@ -858,6 +879,7 @@ struct FileDrag: NSViewRepresentable {
             item.setDraggingFrame(bounds, contents: image ?? NSWorkspace.shared.icon(forFile: src.path))
             let session = beginDraggingSession(with: [item], event: e, source: self)
             session.animatesToStartingPositionsOnCancelOrFail = true
+            Self.openSince = Date()
         }
 
         override func mouseUp(with e: NSEvent) {
@@ -870,6 +892,7 @@ struct FileDrag: NSViewRepresentable {
         }
 
         func draggingSession(_ s: NSDraggingSession, endedAt p: NSPoint, operation: NSDragOperation) {
+            Self.openSince = nil
             dragging = false
             downAt = nil
             onDragEnded?()

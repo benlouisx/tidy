@@ -1,4 +1,5 @@
 import AppKit
+import Darwin
 
 /// Hears a screenshot the moment it's taken, seconds before macOS saves the file.
 ///
@@ -29,6 +30,7 @@ final class CaptureSignal {
     func start() {
         wanted = true
         guard process == nil else { return }
+        Self.stopLeftover()
         let p = Process()
         p.executableURL = URL(fileURLWithPath: "/usr/bin/log")
         p.arguments = ["stream", "--style", "compact", "--predicate",
@@ -51,7 +53,27 @@ final class CaptureSignal {
                 if s.wanted { s.start() }
             }
         }
-        do { try p.run(); process = p } catch { process = nil }
+        do {
+            try p.run()
+            process = p
+            AppModel.shared.env.defaults.set(Int(p.processIdentifier), forKey: "captureSignalPID")
+        } catch { process = nil }
+    }
+
+    /// The listener a Tidy that crashed or was force-quit left running (Tidy stops its own on quit):
+    /// stopped only if it's still that process, /usr/bin/log, with no parent left but launchd.
+    private static func stopLeftover() {
+        let d = AppModel.shared.env.defaults
+        let pid = pid_t(d.integer(forKey: "captureSignalPID"))
+        d.removeObject(forKey: "captureSignalPID")
+        guard pid > 1 else { return }
+        var info = proc_bsdinfo()
+        let size = Int32(MemoryLayout<proc_bsdinfo>.size)
+        guard proc_pidinfo(pid, PROC_PIDTBSDINFO, 0, &info, size) == size, info.pbi_ppid == 1 else { return }
+        var path = [CChar](repeating: 0, count: 4096)
+        guard proc_pidpath(pid, &path, UInt32(path.count)) > 0,
+              String(cString: path) == "/usr/bin/log" else { return }
+        kill(pid, SIGTERM)
     }
 
     func stop() {

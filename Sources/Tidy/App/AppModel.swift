@@ -139,6 +139,7 @@ final class AppModel {
         applySwitches()
         DockAgent.shared.start()
         refreshSummary()
+        reopenCardAfterRelaunch()
 
         let args = Dev.args
         if args.contains("--open-cleanup") { openCleanup(env.downloads) }
@@ -175,7 +176,13 @@ final class AppModel {
 
     /// Tidy is quitting (or being replaced by an update): macOS's own screenshot thumbnail comes back,
     /// since the card that replaced it is gone. The next launch turns it off again.
+    /// Set by Relaunch: Tidy is back in a moment, so macOS's thumbnail stays as it is.
+    var relaunching = false
+
     func willTerminate() {
+        // the screenshot listener is a process of its own; it would outlive Tidy
+        CaptureSignal.shared.stop()
+        if relaunching { return }
         if !SystemThumbnail.manage(wanted: false, defaults: env.defaults), showShotsRightAway { showShotsRightAway = false }
     }
 
@@ -274,14 +281,32 @@ final class AppModel {
         let paths = Set(run.ops.flatMap { [$0.from, $0.to].compactMap { $0 } })
         if Polaroid.shared.restore(url, line: line, ifShowing: paths) { return true }
         guard showNamingCard else { return false }
+        Polaroid.shared.showRestored(cardWithFlow(for: url), line: line)
+        return true
+    }
+
+    /// A card for a screenshot that's already in place, with everything a card does: drag, rename,
+    /// Trash, Undo. Its file is renamed only by you from here.
+    private func cardWithFlow(for url: URL) -> PolaroidCard {
         let root = url.deletingLastPathComponent()
         let card = Polaroid.shared.present(image: url, original: url.lastPathComponent)
         let flow = RenameFlow(card: card, file: url, root: root, mover: Mover(root: root, trasher: env.trasher),
                               kind: .screenshotName, toastSymbol: "camera.viewfinder")
         flow.onNamed = { [weak self] r in self?.record(r) }
         flow.onUndo = { [weak self] r in self?.undo(r, quiet: true) }
-        Polaroid.shared.showRestored(card, line: line)
-        return true
+        return card
+    }
+
+    /// Tidy restarted to clear a lost drag (Relaunch): the card that was up comes back, ready to drag.
+    private func reopenCardAfterRelaunch() {
+        let d = env.defaults
+        guard let path = d.string(forKey: "reopenCard") else { return }
+        d.removeObject(forKey: "reopenCard")
+        guard let at = d.object(forKey: "relaunchedAt") as? Date, Date().timeIntervalSince(at) < 30,
+              showNamingCard, FileManager.default.fileExists(atPath: path) else { return }
+        let card = cardWithFlow(for: URL(fileURLWithPath: path))
+        card.restoredSymbol = "hand.draw.fill"
+        Polaroid.shared.showRestored(card, line: "Ready to drag")
     }
 
     // MARK: menu summary

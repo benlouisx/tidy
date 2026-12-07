@@ -241,10 +241,10 @@ final class PolaroidCard {
     var doneLine: String {
         if isDocument { return "was \(original)" }
         // dragged straight out of macOS's thumbnail: Tidy kept the copy macOS wouldn't have
-        if fromDrag { return "Copy kept on \(url.deletingLastPathComponent().lastPathComponent)" }
-        if userNamed { return "Screenshot saved" }
-        // the words are the name above; the day and time it was taken go underneath
-        return parts.date ?? "Screenshot named"
+        let folder = url.deletingLastPathComponent().lastPathComponent
+        if fromDrag { return "Copy kept on \(folder)" }
+        // the name above; underneath, the folder the shot is in, by name
+        return "Saved to \(folder)"
     }
 
     /// Saved by Tidy from a drag out of macOS's thumbnail.

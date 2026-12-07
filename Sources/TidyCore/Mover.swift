@@ -78,6 +78,15 @@ public enum Safety {
 public protocol Trasher: Sendable {
     /// Moves the item to the Trash and returns where it landed, when known. Never deletes.
     func trash(_ url: URL) throws -> URL?
+    /// Whether an item at this path is in this Trash: Undo only brings trashed things back out of one.
+    func holds(_ url: URL) -> Bool
+}
+
+public extension Trasher {
+    /// The system Trash: ~/.Trash, a volume's .Trashes, iCloud Drive's .Trash.
+    func holds(_ url: URL) -> Bool {
+        url.standardizedFileURL.pathComponents.dropLast().contains { $0 == ".Trash" || $0 == ".Trashes" }
+    }
 }
 
 public struct SystemTrasher: Trasher {
@@ -119,6 +128,7 @@ public struct FolderTrasher: Trasher {
         try FileManager.default.moveItem(at: url, to: dst)
         return dst
     }
+    public func holds(_ url: URL) -> Bool { Safety.isWithin(dir, url) }
 }
 
 public struct Operation: Codable, Hashable, Sendable {
@@ -199,10 +209,24 @@ public struct UndoReport: Sendable {
 
 public enum Undo {
     /// Reverses a run's operations, newest first.
-    public static func reverse(_ ops: [Operation], trasher: Trasher = SystemTrasher()) -> UndoReport {
+    /// With `root` (the folder the run tidied), an operation that reaches outside it is left alone:
+    /// history lives in a file another app could edit, so Undo never takes its paths on trust.
+    public static func reverse(_ ops: [Operation], root: String? = nil, trasher: Trasher = SystemTrasher()) -> UndoReport {
         let fm = FileManager.default
         var rep = UndoReport()
+        var inside: URL?
+        if let root {
+            let r = URL(fileURLWithPath: root, isDirectory: true)
+            guard (try? Safety.checkRoot(r)) != nil else {
+                rep.problems.append("\(r.lastPathComponent) isn't a folder Tidy organizes"); return rep
+            }
+            inside = r
+        }
         for op in ops.reversed() {
+            if let r = inside, !allowed(op, root: r, trasher: trasher) {
+                rep.problems.append("\(URL(fileURLWithPath: op.from).lastPathComponent): outside \(r.lastPathComponent), left alone")
+                continue
+            }
             switch op.op {
             case .move, .rename, .trash:
                 guard let to = op.to else {
@@ -240,5 +264,13 @@ public enum Undo {
             }
         }
         return rep
+    }
+
+    /// Where an operation may put things back from and to: inside the run's folder, or out of the Trash.
+    public static func allowed(_ op: Operation, root: URL, trasher: Trasher) -> Bool {
+        guard Safety.isWithin(root, URL(fileURLWithPath: op.from)) else { return false }
+        guard let to = op.to else { return true }
+        let t = URL(fileURLWithPath: to)
+        return op.op == .trash ? trasher.holds(t) : Safety.isWithin(root, t)
     }
 }

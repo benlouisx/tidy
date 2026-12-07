@@ -1,4 +1,5 @@
 import AppKit
+import os
 import TidyCore
 
 /// Where Finder shows each Desktop icon, and lining them up. Finder owns the Desktop's icon positions,
@@ -151,7 +152,7 @@ enum FinderScript {
         p.waitUntilExit()
         guard p.terminationStatus == 0 else {
             let denied = errText.contains("-1743") || errText.localizedCaseInsensitiveContains("not authorized")
-            NSLog("Tidy: Finder script failed: %@", errText)
+            Logger(subsystem: "here.tidy.mac", category: "finder").error("Finder script failed: \(errText, privacy: .private)")
             return .failure(FinderScriptError(message: errText.trimmingCharacters(in: .whitespacesAndNewlines), denied: denied))
         }
         return .success(String(data: data, encoding: .utf8) ?? "")

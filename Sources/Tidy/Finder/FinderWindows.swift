@@ -1,4 +1,5 @@
 import AppKit
+import os
 import ApplicationServices
 import SwiftUI
 import TidyCore
@@ -283,7 +284,7 @@ final class FinderWindowsModel {
         p.waitUntilExit()
         if p.terminationStatus != 0 {
             let denied = errText.contains("-1743") || errText.localizedCaseInsensitiveContains("not authorized")
-            NSLog("Tidy: Finder read failed: %@", errText)
+            Logger(subsystem: "here.tidy.mac", category: "finder").error("Finder read failed: \(errText, privacy: .private)")
             return .failure(ReadError(message: "Finder didn't answer: " + errText.trimmingCharacters(in: .whitespacesAndNewlines), denied: denied))
         }
         let text = String(data: data, encoding: .utf8) ?? ""

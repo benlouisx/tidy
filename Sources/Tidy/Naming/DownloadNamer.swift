@@ -26,6 +26,27 @@ enum DocReader {
     /// the page's images and scripts from the internet.
     static let webExts: Set<String> = ["html", "htm"]
     static let plainExts: Set<String> = ["txt", "md", "markdown", "csv", "tsv", "json", "xml", "log"]
+    /// The one format each document is read as. Never left for AppKit to guess: a "document" that is
+    /// really a web page would go to the HTML importer, which can load images from the internet.
+    static func richType(_ ext: String) -> NSAttributedString.DocumentType? {
+        switch ext {
+        case "rtf": return .rtf
+        case "rtfd": return .rtfd
+        case "doc": return .docFormat
+        case "docx": return .officeOpenXML
+        case "odt": return .openDocument
+        default: return nil
+        }
+    }
+    /// A web page saved under a document's name keeps its name instead of being read.
+    static func looksLikeMarkup(_ url: URL) -> Bool {
+        guard let h = try? FileHandle(forReadingFrom: url) else { return false }
+        defer { try? h.close() }
+        let head = String(decoding: (try? h.read(upToCount: 1024)) ?? Data(), as: UTF8.self)
+            .replacingOccurrences(of: "\u{0}", with: "").lowercased()
+        let start = head.drop(while: { $0.isWhitespace || $0 == "\u{FEFF}" || $0 == "\u{FFFD}" })
+        return start.hasPrefix("<") || head.contains("<html") || head.contains("<!doctype")
+    }
     /// Bigger documents keep their names: reading one would take a moment and lots of memory.
     static let maxRichBytes = 10_000_000
     static let lookExts: Set<String> = ["pptx", "ppt", "xlsx", "xls", "key", "numbers", "pages", "epub"]
@@ -75,8 +96,8 @@ enum DocReader {
             c.mostlyPicture = c.wordCount < 15
         } else if richExts.contains(ext) {
             let size = (try? url.resourceValues(forKeys: [.totalFileSizeKey]))?.totalFileSize ?? 0
-            guard size <= maxRichBytes,
-                  let text = await MainActor.run(body: { (try? NSAttributedString(url: url, options: [:], documentAttributes: nil))?.string }) else { return nil }
+            guard size <= maxRichBytes, let type = richType(ext), !looksLikeMarkup(url),
+                  let text = await MainActor.run(body: { (try? NSAttributedString(url: url, options: [.documentType: type], documentAttributes: nil))?.string }) else { return nil }
             c.kind = "\(ext.uppercased()) document"
             c.text = String(text.prefix(4000))
             c.preview = await lookPreview(url)

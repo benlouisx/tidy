@@ -49,7 +49,7 @@ enum FinderTags {
         if tags.isEmpty { return removexattr(path, key, 0) == 0 || errno == ENOATTR }
         let strings = tags.map { $0.color > 0 ? "\($0.name)\n\($0.color)" : $0.name }
         guard let data = try? PropertyListSerialization.data(fromPropertyList: strings, format: .binary, options: 0) else { return false }
-        return data.withUnsafeBytes { setxattr(path, key, $0.baseAddress, data.count, 0, 0) } == 0
+        return data.withUnsafeBytes { setxattr(path, key, $0.baseAddress, data.count, 0, XATTR_NOFOLLOW) } == 0
     }
 }
 

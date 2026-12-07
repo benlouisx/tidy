@@ -5,7 +5,15 @@ import TidyCore
 @main
 struct TidyApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
-    @State private var model = AppModel.shared
+    @State private var model: AppModel
+
+    init() {
+        #if !TIDY_DEV
+        // settings come from Tidy's own Settings, never from "-key value" launch arguments
+        UserDefaults.standard.removeVolatileDomain(forName: UserDefaults.argumentDomain)
+        #endif
+        _model = State(initialValue: AppModel.shared)
+    }
 
     var body: some Scene {
         // the menu bar icon is a status item of its own (StatusItem.swift): click for the panel,

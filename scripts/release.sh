@@ -98,6 +98,8 @@ devsign "$SPK/Updater.app"
 devsign "$APP/Contents/Frameworks/Sparkle.framework"
 codesign --force --options runtime --timestamp --entitlements "$ENTITLEMENTS" --sign "$TIDY_DEVELOPER_ID" "$APP"
 codesign --verify --deep --strict --verbose=2 "$APP"
+# a release never carries the development checks
+if nm "$APP/Contents/MacOS/Tidy" 2>/dev/null | grep -q DevChecks; then print "  development code found in the release build"; exit 1; fi
 
 step "Notarizing the app"
 ditto -c -k --keepParent "$APP" "$WORK/Tidy-notarize.zip"

@@ -24,6 +24,7 @@ struct Env {
         let shotsPref = UserDefaults(suiteName: "com.apple.screencapture")?.string(forKey: "location")
         let shots = path("TIDY_SCREENSHOTS")
             ?? shotsPref.map { URL(fileURLWithPath: ($0 as NSString).expandingTildeInPath, isDirectory: true) }
+                .flatMap { (try? Safety.checkRoot($0)) != nil ? $0 : nil }
             ?? home.appendingPathComponent("Desktop", isDirectory: true)
         return Env(
             downloads: path("TIDY_DOWNLOADS") ?? home.appendingPathComponent("Downloads", isDirectory: true),
@@ -250,7 +251,7 @@ final class AppModel {
 
     @discardableResult
     func undo(_ run: Run, quiet: Bool = false) -> UndoReport {
-        let rep = Undo.reverse(run.ops, trasher: env.trasher)
+        let rep = Undo.reverse(run.ops, root: run.root, trasher: env.trasher)
         history.markUndone(run.id)
         recent = Array(history.runs.prefix(30))
         for op in run.ops where op.op == .move { sorter?.ignore(URL(fileURLWithPath: op.from).lastPathComponent) }
@@ -304,6 +305,9 @@ final class AppModel {
         d.removeObject(forKey: "reopenCard")
         guard let at = d.object(forKey: "relaunchedAt") as? Date, Date().timeIntervalSince(at) < 30,
               showNamingCard, FileManager.default.fileExists(atPath: path) else { return }
+        // only a file in a folder Tidy names screenshots in: the setting is a file any app could edit
+        let url = URL(fileURLWithPath: path)
+        guard [env.screenshots, env.desktop, env.downloads].contains(where: { Safety.isWithin($0, url) }) else { return }
         let card = cardWithFlow(for: URL(fileURLWithPath: path))
         card.restoredSymbol = "hand.draw.fill"
         Polaroid.shared.showRestored(card, line: "Ready to drag")

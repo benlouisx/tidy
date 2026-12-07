@@ -44,4 +44,35 @@ struct SafetyTests {
         #expect(renamed.lastPathComponent == "report.pdf")
         #expect(try String(contentsOf: renamed, encoding: .utf8) == "one")
     }
+
+    /// history.json could be edited by another app: Undo never moves anything from or to outside the run's folder.
+    @Test func undoLeavesPathsOutsideTheRunAlone() throws {
+        let fm = FileManager.default
+        let base = fm.temporaryDirectory.appendingPathComponent("undo-\(UUID().uuidString)")
+        let root = base.appendingPathComponent("Desk"), other = base.appendingPathComponent("Private")
+        let trashDir = base.appendingPathComponent("Trash"), trasher = FolderTrasher(dir: trashDir)
+        for d in [root, other, trashDir, root.appendingPathComponent("Images")] { try fm.createDirectory(at: d, withIntermediateDirectories: true) }
+        let secret = other.appendingPathComponent("taxes.pdf")
+        try Data("x".utf8).write(to: secret)
+        // a planted run that would "put back" a private file into the folder
+        let planted = Operation(op: .move, from: root.appendingPathComponent("taxes.pdf").path, to: secret.path)
+        #expect(Undo.reverse([planted], root: root.path, trasher: trasher).restored == 0)
+        #expect(fm.fileExists(atPath: secret.path))
+        // a run rooted at a refused folder does nothing at all
+        #expect(Undo.reverse([planted], root: "/System", trasher: trasher).restored == 0)
+        // inside the folder, Undo works as before
+        let moved = root.appendingPathComponent("Images/a.png")
+        try Data("y".utf8).write(to: moved)
+        let ok = Operation(op: .move, from: root.appendingPathComponent("a.png").path, to: moved.path)
+        #expect(Undo.reverse([ok], root: root.path, trasher: trasher).restored == 1)
+        #expect(fm.fileExists(atPath: root.appendingPathComponent("a.png").path))
+        // a trashed file comes back only out of the Trash
+        let inTrash = trashDir.appendingPathComponent("b.png")
+        try Data("z".utf8).write(to: inTrash)
+        let from = root.appendingPathComponent("b.png").path
+        #expect(Undo.allowed(Operation(op: .trash, from: from, to: inTrash.path), root: root, trasher: trasher))
+        #expect(!Undo.allowed(Operation(op: .trash, from: from, to: secret.path), root: root, trasher: trasher))
+        #expect(SystemTrasher().holds(URL(fileURLWithPath: NSHomeDirectory() + "/.Trash/b.png")))
+        #expect(!SystemTrasher().holds(URL(fileURLWithPath: NSHomeDirectory() + "/Documents/b.png")))
+    }
 }

@@ -1,4 +1,5 @@
 import AppKit
+import os
 import CoreServices
 import TidyCore
 
@@ -144,7 +145,7 @@ final class DownloadSorter {
                 let ops = try mover.move(url, into: cat.folderName, bytes: size)
                 onSorted?(Run(kind: .autoSort, title: "\(name) \u{2192} \(cat.folderName)", root: root.path, ops: ops), cat)
             } catch {
-                NSLog("Tidy: couldn't sort %@: %@", name, error.localizedDescription)
+                Logger(subsystem: "here.tidy.mac", category: "sort").error("couldn't sort \(name, privacy: .private): \(error.localizedDescription, privacy: .private)")
             }
         }
     }

@@ -209,12 +209,9 @@ enum NotesBridge {
     """#
 
     static func run(_ script: String, args: [String] = []) throws -> Data {
-        let file = FileManager.default.temporaryDirectory.appendingPathComponent("tidy-notes-\(UUID().uuidString).js")
-        try script.write(to: file, atomically: true, encoding: .utf8)
-        defer { try? FileManager.default.removeItem(at: file) }
         let p = Process()
         p.executableURL = URL(fileURLWithPath: "/usr/bin/osascript")
-        p.arguments = ["-l", "JavaScript", file.path] + args
+        p.arguments = ["-l", "JavaScript", "-e", script] + args
         let out = Pipe(), err = Pipe()
         p.standardOutput = out
         p.standardError = err

@@ -10,5 +10,16 @@ NOTES.md
 screens-*.png
 screens-*.jpg
 
+# Keys and secrets never go in the repo
+*.p8
+*.p12
+*.pem
+*.key
+*.cer
+*.mobileprovision
+.env
+.env.*
+*private*key*
+
 # macOS
 .DS_Store

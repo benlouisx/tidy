@@ -100,6 +100,9 @@ codesign --force --options runtime --timestamp --entitlements "$ENTITLEMENTS" --
 codesign --verify --deep --strict --verbose=2 "$APP"
 # a release never carries the development checks
 if nm "$APP/Contents/MacOS/Tidy" 2>/dev/null | grep -q DevChecks; then print "  development code found in the release build"; exit 1; fi
+# and runs on both kinds of Mac
+ARCHS="$(lipo -archs "$APP/Contents/MacOS/Tidy")"
+[[ "$ARCHS" == *arm64* && "$ARCHS" == *x86_64* ]] || fail "not a universal build ($ARCHS)"
 
 step "Notarizing the app"
 ditto -c -k --keepParent "$APP" "$WORK/Tidy-notarize.zip"

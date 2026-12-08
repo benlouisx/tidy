@@ -7,7 +7,7 @@ offers two copies of one version.
 
 usage: appcast.py --appcast <appcast.xml> --version 1.0.0 --build 202612031200 \
                   --url https://github.com/<owner>/<repo>/releases/download/v1.0.0/Tidy-1.0.0.zip \
-                  --signature 'sparkle:edSignature="..." length="12345"' [--min-system 26.0]
+                  --signature 'sparkle:edSignature="..." length="12345"' [--min-system 14.0]
        appcast.py --appcast <appcast.xml> --init      write an empty feed (no releases yet)
 """
 import argparse, os, re, sys, xml.dom.minidom
@@ -30,7 +30,7 @@ def main():
     a.add_argument("--appcast", required=True)
     a.add_argument("--init", action="store_true")
     a.add_argument("--version"); a.add_argument("--build"); a.add_argument("--url"); a.add_argument("--signature")
-    a.add_argument("--min-system", default="26.0")
+    a.add_argument("--min-system", default="14.0")
     o = a.parse_args()
 
     if o.init:

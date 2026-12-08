@@ -287,11 +287,21 @@ enum NotesBridge {
 // MARK: - The on-device model
 
 actor NoteSorter {
-    static let model = SystemLanguageModel(guardrails: .permissiveContentTransformations)
-    static var available: Bool { if case .available = model.availability { return true }; return false }
+    /// The same on-device model that names screenshots; macOS 26 and later only.
+    @available(macOS 26.0, *)
+    static var model: SystemLanguageModel { Namer.model }
+    static var available: Bool {
+        if #available(macOS 26.0, *), case .available = model.availability { return true }
+        return false
+    }
+    /// Under the list when the model can't help. Apple Intelligence can be turned on for this only on macOS 26 and later.
+    static var keywordsNote: String {
+        if #available(macOS 26.0, *) { return "Sorted by keywords. Turn on Apple Intelligence for smarter picks." }
+        return "Sorted by keywords."
+    }
 
     func folder(for n: NoteItem, choices: [String]) async -> String? {
-        guard Self.available else { return nil }
+        guard #available(macOS 26.0, *), Self.available else { return nil }
         let session = LanguageModelSession(model: Self.model, instructions: """
         You file notes into folders. Reply with exactly one folder name from the list and nothing else. \
         Choose Other only when no folder fits.
@@ -510,7 +520,7 @@ struct NotesWindow: View {
             content.frame(maxWidth: .infinity, maxHeight: .infinity)
         }
             .frame(minWidth: 860, minHeight: 600)
-            .pointerStyle(Brand.pointer)
+            .tidyPointer()
             .navigationTitle("Notes")
             .navigationSubtitle(subtitle)
             .toolbar {
@@ -521,7 +531,7 @@ struct NotesWindow: View {
                 }
                 ToolbarItem(placement: .primaryAction) {
                     Button(session.moves.isEmpty ? "Move Notes" : "Move \(Fmt.count(session.moves.count, "Note"))") { session.confirming = true }
-                        .buttonStyle(.glassProminent)
+                        .glassProminentButton()
                         .disabled(session.stage != .ready || session.moves.isEmpty)
                         .keyboardShortcut(.return, modifiers: .command)
                 }
@@ -571,8 +581,8 @@ struct NotesWindow: View {
                 Image(systemName: "checkmark.circle.fill").font(.system(size: 44)).foregroundStyle(Brand.accent)
                 Text(text).font(.system(size: 20, weight: .semibold))
                 HStack(spacing: 10) {
-                    if !session.lastRun.isEmpty { Button("Undo") { session.undo() }.buttonStyle(.glass).controlSize(.large) }
-                    Button("Done") { WindowManager.shared.closeNotes() }.buttonStyle(.glassProminent).controlSize(.large)
+                    if !session.lastRun.isEmpty { Button("Undo") { session.undo() }.glassButton().controlSize(.large) }
+                    Button("Done") { WindowManager.shared.closeNotes() }.glassProminentButton().controlSize(.large)
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -605,7 +615,7 @@ struct NotesWindow: View {
                         Text("Reading closer \u{00B7} \(r.done) of \(r.total)").font(.system(size: 11)).foregroundStyle(.secondary)
                     }
                 } else if !NoteSorter.available {
-                    Text("Sorted by keywords. Turn on Apple Intelligence for smarter picks.").font(.system(size: 11)).foregroundStyle(.secondary)
+                    Text(NoteSorter.keywordsNote).font(.system(size: 11)).foregroundStyle(.secondary)
                 }
                 Toggle("Include notes already in folders", isOn: $session.includeFiled).toggleStyle(.checkbox).font(.system(size: 12))
                 if session.lockedCount > 0 {

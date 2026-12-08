@@ -154,7 +154,7 @@ struct StorageView: View {
                     }
                     .font(.system(size: 16, weight: .semibold)).frame(maxWidth: .infinity)
                 }
-                .buttonStyle(.glassProminent)
+                .glassProminentButton()
                 .controlSize(.extraLarge)
                 .keyboardShortcut(.return, modifiers: .command)
                 .disabled(session.chosen.isEmpty || { if case .working = session.stage { return true }; return false }())
@@ -270,13 +270,13 @@ struct StorageView: View {
             }
             HStack(spacing: 10) {
                 if trashed > 0 {
-                    Button("Undo") { session.undo() }.buttonStyle(.glass).controlSize(.large)
+                    Button("Undo") { session.undo() }.glassButton().controlSize(.large)
                     Button("Open Trash") {
                         NSWorkspace.shared.open(FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".Trash"))
                     }
-                    .buttonStyle(.glass).controlSize(.large)
+                    .glassButton().controlSize(.large)
                 }
-                Button("Done") { WindowManager.shared.closeStorage() }.buttonStyle(.glassProminent).controlSize(.large)
+                Button("Done") { WindowManager.shared.closeStorage() }.glassProminentButton().controlSize(.large)
             }
             .padding(.top, 6)
         }

@@ -207,7 +207,7 @@ enum DocNamer {
     }
 
     private static func askModel(_ c: DocContent, original: String, log: Bool) async -> String? {
-        guard case .available = Namer.model.availability else { return nil }
+        guard #available(macOS 26.0, *), case .available = Namer.model.availability else { return nil }
         var prompt = "Name this file.\nCurrent name: \(original)\nKind: \(c.kind)"
         if let s = c.site { prompt += "\nDownloaded from: \(s)" }
         if let t = c.title { prompt += "\nTitle: \(t)" }

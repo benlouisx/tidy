@@ -30,7 +30,7 @@ Website and download: [tidy.here](https://tidy.here). Free and open source; if T
 
 ## Requirements
 
-macOS 26 Tahoe or later. Naming screenshots from the picture itself needs macOS 27 with Apple Intelligence turned on; without it, Tidy names them from the words on screen.
+macOS 14 Sonoma or later, on Apple silicon or Intel. Smarter names use Apple Intelligence on macOS 26 or later, and naming screenshots from the picture itself needs macOS 27; without it, Tidy names them from the words on screen. On macOS 14 and 15, buttons and panels use the standard look in place of Liquid Glass.
 
 ## Permissions
 
@@ -45,7 +45,7 @@ Download the signed and notarized app from [tidy.here](https://tidy.here) or thi
 
 ## Build from source
 
-You need macOS 26 or later and Xcode 26 (or its command line tools).
+You need Xcode 26 or later (or its command line tools). The app it builds runs on macOS 14 and later.
 
 ```sh
 scripts/build-app.sh              # builds a release and installs ~/Applications/Tidy.app

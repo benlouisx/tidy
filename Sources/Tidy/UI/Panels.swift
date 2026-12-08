@@ -128,7 +128,7 @@ struct ToastView: View {
             .padding(.leading, 14)
             .padding(.trailing, model.undo == nil ? 16 : 8)
             .frame(height: 40)
-            .glassEffect(.regular, in: .capsule)
+            .glassBackground(in: .capsule)
             .shadow(color: .black.opacity(0.18), radius: 10, y: 3)
             // a notice you can click: the whole capsule takes the click, and lifts a little under the pointer
             .scaleEffect(model.tap != nil && model.hovering ? 1.015 : 1)
@@ -558,7 +558,7 @@ struct RenameCardView: View {
             } else if card.waiting {
                 // the shot is taken, macOS hasn't saved it yet: a glass tile in its shape
                 Color.clear
-                    .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                    .glassBackground(in: RoundedRectangle(cornerRadius: 10, style: .continuous))
                     .overlay {
                         Image(systemName: "camera.viewfinder")
                             .font(.system(size: 28, weight: .light))
@@ -698,7 +698,7 @@ struct RenameCardView: View {
         .padding(.horizontal, 12)
         .padding(.vertical, 8)
         .frame(width: Self.captionWidth, height: Self.captionHeight)
-        .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .glassBackground(in: RoundedRectangle(cornerRadius: 14, style: .continuous))
         .shadow(color: .black.opacity(0.18), radius: 10, y: 4)
     }
 }

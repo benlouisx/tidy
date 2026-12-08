@@ -4,7 +4,8 @@
 # usage: scripts/build-app.sh [debug|release]
 # env:   TIDY_VERSION         version string (default 0.1.0)
 #        TIDY_STAGE_ONLY=1    build the bundle in the cache folder and stop: no signing, no install, and no
-#                             test hooks (scripts/release.sh uses this)
+#                             test hooks (scripts/release.sh uses this). Always universal (Apple silicon + Intel).
+#        TIDY_UNIVERSAL=1     a universal local build too, to try the Intel half under Rosetta
 #        TIDY_SIGN_IDENTITY, TIDY_SIGN_KEYCHAIN, TIDY_SIGN_PASSWORD_FILE   optional local signing identity (see below)
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -35,8 +36,11 @@ fi
 # The release build (TIDY_STAGE_ONLY, from scripts/release.sh) leaves them out.
 DEV_FLAGS=(-Xswiftc -DTIDY_DEV)
 [[ -n "${TIDY_STAGE_ONLY:-}" ]] && DEV_FLAGS=()
-swift build -c "$CONFIG" --scratch-path "$SCRATCH" --product Tidy "${DEV_FLAGS[@]}"
-BIN="$(swift build -c "$CONFIG" --scratch-path "$SCRATCH" --show-bin-path "${DEV_FLAGS[@]}")/Tidy"
+# Releases run on Apple silicon and Intel Macs, macOS 14 and later (LSMinimumSystemVersion below).
+ARCH_FLAGS=()
+[[ -n "${TIDY_STAGE_ONLY:-}${TIDY_UNIVERSAL:-}" ]] && ARCH_FLAGS=(--arch arm64 --arch x86_64)
+swift build -c "$CONFIG" --scratch-path "$SCRATCH" --product Tidy "${DEV_FLAGS[@]}" "${ARCH_FLAGS[@]}"
+BIN="$(swift build -c "$CONFIG" --scratch-path "$SCRATCH" --show-bin-path "${DEV_FLAGS[@]}" "${ARCH_FLAGS[@]}")/Tidy"
 
 STAGE="$SCRATCH/Tidy.app"
 rm -rf "$STAGE"
@@ -60,7 +64,7 @@ cat > "$STAGE/Contents/Info.plist" <<PLIST
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleShortVersionString</key><string>${VERSION}</string>
   <key>CFBundleVersion</key><string>$(date +%Y%m%d%H%M)</string>
-  <key>LSMinimumSystemVersion</key><string>26.0</string>
+  <key>LSMinimumSystemVersion</key><string>14.0</string>
   <key>LSApplicationCategoryType</key><string>public.app-category.utilities</string>
   <key>NSAppleEventsUsageDescription</key><string>Tidy closes duplicate Finder windows and arranges the rest.</string>
   <key>NSHighResolutionCapable</key><true/>

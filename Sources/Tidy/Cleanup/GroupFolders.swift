@@ -115,7 +115,7 @@ enum FolderPlanner {
     """
 
     static func ask(_ request: String, folders: [String]) async -> [FolderGroups.Move] {
-        guard case .available = Namer.model.availability, !folders.isEmpty else { return [] }
+        guard #available(macOS 26.0, *), case .available = Namer.model.availability, !folders.isEmpty else { return [] }
         let prompt = "Folders:\n" + folders.joined(separator: "\n") + "\n\nRequest: " + request
         let reply = await Namer.withTimeout(seconds: 15) {
             let session = LanguageModelSession(model: Namer.model, instructions: instructions)
@@ -206,7 +206,7 @@ struct GroupFoldersView: View {
             .buttonStyle(.plain)
             .help("Say it instead of typing")
             Button("Plan") { model.plan() }
-                .buttonStyle(.glassProminent)
+                .glassProminentButton()
                 .disabled(model.request.trimmingCharacters(in: .whitespaces).isEmpty || model.phase == .thinking)
         }
         .padding(.leading, 16).padding(.trailing, 10).padding(.vertical, 10)
@@ -248,14 +248,14 @@ struct GroupFoldersView: View {
 
             HStack(spacing: 12) {
                 Button("Start Over") { model.startOver(); typing = true }
-                    .buttonStyle(.glass).controlSize(.large)
+                    .glassButton().controlSize(.large)
                 Button {
                     model.apply()
                 } label: {
                     Text(model.chosen.isEmpty ? "Group Folders" : "Group \(Fmt.count(model.chosen.count, "Folder"))")
                         .font(.system(size: 15, weight: .semibold)).frame(minWidth: 180)
                 }
-                .buttonStyle(.glassProminent).controlSize(.large)
+                .glassProminentButton().controlSize(.large)
                 .disabled(model.chosen.isEmpty)
                 .keyboardShortcut(.return, modifiers: .command)
             }
@@ -308,14 +308,14 @@ struct GroupFoldersView: View {
                 .lineLimit(3)
             HStack(spacing: 12) {
                 if model.lastRun != nil {
-                    Button("Undo") { model.undo() }.buttonStyle(.glass).controlSize(.large)
+                    Button("Undo") { model.undo() }.glassButton().controlSize(.large)
                 }
                 Button("Show in Finder") {
                     NSWorkspace.shared.activateFileViewerSelecting(model.lastTargets.map { model.root.appendingPathComponent($0) })
                 }
-                .buttonStyle(.glass).controlSize(.large)
+                .glassButton().controlSize(.large)
                 Button("Group More") { model.request = ""; model.startOver(); typing = true }
-                    .buttonStyle(.glassProminent).controlSize(.large)
+                    .glassProminentButton().controlSize(.large)
             }
         }
         .padding(.top, 6)

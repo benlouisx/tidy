@@ -23,18 +23,26 @@ actor Namer {
 
     /// Naming a screenshot is transforming content the person already has, so the permissive
     /// guardrails apply; the default ones refuse harmless UI mockups now and then.
-    static let model = SystemLanguageModel(guardrails: .permissiveContentTransformations)
+    @available(macOS 26.0, *)
+    static var model: SystemLanguageModel { modelBox as! SystemLanguageModel }
+    /// The model exists on macOS 26 and later. Earlier versions name shots from the words on screen,
+    /// as Macs without Apple Intelligence do.
+    private static let modelBox: Any? = {
+        if #available(macOS 26.0, *) { return SystemLanguageModel(guardrails: .permissiveContentTransformations) }
+        return nil
+    }()
 
     /// Loads Vision's text models and the language model ahead of the first screenshot.
     static func prewarm() async {
         if let ctx = CGContext(data: nil, width: 64, height: 32, bitsPerComponent: 8, bytesPerRow: 0,
                                space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue),
            let img = ctx.makeImage() { DispatchQueue.global(qos: .utility).async { _ = readText(img) } }   // never holds up the model's prewarm
-        guard case .available = model.availability else { return }
+        guard #available(macOS 26.0, *), case .available = model.availability else { return }
         LanguageModelSession(model: model, instructions: instructions).prewarm()
     }
 
     static var modelStatus: String {
+        guard #available(macOS 26.0, *) else { return "Names come from the text on screen" }
         switch SystemLanguageModel.default.availability {
         case .available: return "On-device model ready"
         case .unavailable(let r):
@@ -65,7 +73,7 @@ actor Namer {
     }
 
     private func askModel(image: CGImage, text: ReadText, app: String?) async -> String? {
-        guard case .available = Self.model.availability else { return nil }
+        guard #available(macOS 26.0, *), case .available = Self.model.availability else { return nil }
         var prompt = "Name this screenshot."
         if let app { prompt += "\nApp in front when it was taken: \(app)." }
         if !text.largest.isEmpty { prompt += "\nLargest text on screen: \(text.largest.joined(separator: " | "))" }

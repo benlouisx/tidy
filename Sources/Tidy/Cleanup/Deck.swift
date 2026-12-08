@@ -161,8 +161,8 @@ struct DeckView: View {
                     .foregroundStyle(.secondary)
             }
             HStack(spacing: 10) {
-                if !session.cards.isEmpty { Button("Start Over") { while session.deckIndex > 0 { session.undoDecision() } }.buttonStyle(.glass) }
-                Button("Back to Tidy \(session.title)") { session.pane = .overview }.buttonStyle(.glassProminent)
+                if !session.cards.isEmpty { Button("Start Over") { while session.deckIndex > 0 { session.undoDecision() } }.glassButton() }
+                Button("Back to Tidy \(session.title)") { session.pane = .overview }.glassProminentButton()
             }
             .controlSize(.large)
             .padding(.top, 4)

@@ -223,7 +223,7 @@ struct DockTagView: View {
             .padding(.horizontal, 20)
             .padding(.top, 18)
             .padding(.bottom, 18 + TagShape.tail)
-            .glassEffect(.regular, in: TagShape())
+            .glassBackground(in: TagShape())
             .shadow(color: .black.opacity(0.22), radius: 16, y: 6)
         }
         .padding(.horizontal, 12)

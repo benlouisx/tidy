@@ -64,7 +64,7 @@ final class WindowManager: NSObject, NSWindowDelegate {
 
     func showWelcome() {
         if let w = welcome { front(w); return }
-        let host = NSHostingController(rootView: WelcomeView().environment(AppModel.shared).pointerStyle(Brand.pointer))
+        let host = NSHostingController(rootView: WelcomeView().environment(AppModel.shared).tidyPointer())
         host.sizingOptions = [.preferredContentSize]   // sized once to fit, never re-measured into a loop
         let w = NSWindow(contentViewController: host)
         w.styleMask = [.titled, .closable, .fullSizeContentView]
@@ -107,7 +107,7 @@ final class WindowManager: NSObject, NSWindowDelegate {
     /// Tidy Storage: what Tidy can clear safely, sent to the Trash in one go.
     func showStorage() {
         if let w = storage { front(w); return }
-        let host = NSHostingController(rootView: StorageView(session: StorageSession()).environment(AppModel.shared).pointerStyle(Brand.pointer))
+        let host = NSHostingController(rootView: StorageView(session: StorageSession()).environment(AppModel.shared).tidyPointer())
         host.sizingOptions = []   // a fixed window; content never resizes it (sizing to content can loop AppKit's layout)
         let w = NSWindow(contentViewController: host)
         w.title = "Tidy Storage"
@@ -126,7 +126,7 @@ final class WindowManager: NSObject, NSWindowDelegate {
 
     func showSettings() {
         if let w = settings { front(w); return }
-        let host = NSHostingController(rootView: SettingsView().environment(AppModel.shared).pointerStyle(Brand.pointer))
+        let host = NSHostingController(rootView: SettingsView().environment(AppModel.shared).tidyPointer())
         host.sizingOptions = [.preferredContentSize]   // sized once to fit, never re-measured into a loop
         let w = NSWindow(contentViewController: host)
         w.title = "Tidy Settings"
@@ -230,14 +230,14 @@ struct WelcomeView: View {
 
             HStack {
                 Button("Not Now") { WindowManager.shared.closeWelcome() }
-                    .buttonStyle(.glass)
+                    .glassButton()
                     .controlSize(.large)
                 Spacer()
                 Button("Tidy Downloads") {
                     WindowManager.shared.closeWelcome()
                     model.openCleanup(model.env.downloads)
                 }
-                .buttonStyle(.glassProminent)
+                .glassProminentButton()
                 .controlSize(.large)
                 .keyboardShortcut(.defaultAction)
             }

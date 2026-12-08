@@ -291,7 +291,7 @@ struct RiffleCard: View {
     var body: some View {
         let tabW = width * 0.2
         // cards further back sit in the drawer's shadow, a shade darker each
-        let paper = Self.paperColor.mix(with: .black, by: min(0.3, Double(depth) * 0.07))
+        let paper = Self.paperColor.blend(with: .black, by: min(0.3, Double(depth) * 0.07))
         ZStack(alignment: .topLeading) {
             // paper index tab, staggered like real dividers; the front card's tab is Tidy blue
             UnevenRoundedRectangle(topLeadingRadius: 7, topTrailingRadius: 7, style: .continuous)

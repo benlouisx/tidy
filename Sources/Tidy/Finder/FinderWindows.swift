@@ -374,7 +374,7 @@ struct FinderWindowsView: View {
                                   systemImage: "rectangle.stack")
                                 .frame(minWidth: 240)
                         }
-                        .buttonStyle(.glassProminent)
+                        .glassProminentButton()
                         .controlSize(.extraLarge)
                         .disabled(model.busy || (model.folders.count > 1 && !model.axTrusted && model.duplicates.isEmpty && !model.demo))
                         HStack(spacing: 16) {
@@ -637,7 +637,7 @@ struct PermissionRow: View {
             if done {
                 Text("Allowed").font(.system(size: 12, weight: .medium)).foregroundStyle(.secondary)
             } else {
-                Button(button, action: action).buttonStyle(.glassProminent)
+                Button(button, action: action).glassProminentButton()
             }
         }
         .padding(.vertical, 12)

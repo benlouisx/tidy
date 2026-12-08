@@ -95,7 +95,7 @@ struct MenuContent: View {
             }
             Spacer(minLength: 8)
             Button("Tidy") { model.openCleanup(model.env.downloads) }
-                .buttonStyle(.glassProminent)
+                .glassProminentButton()
         }
         .padding(14)
         .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color.primary.opacity(0.05)))
@@ -136,7 +136,7 @@ struct ToolRow: View {
             .buttonStyle(.plain)
             if let shortcut { Text(shortcut).font(.system(size: 11).monospaced()).foregroundStyle(.tertiary) }
             Button(button, action: action)
-                .buttonStyle(.glass)
+                .glassButton()
                 .controlSize(.small)
         }
         .padding(.vertical, 8)

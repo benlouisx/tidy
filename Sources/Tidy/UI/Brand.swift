@@ -157,7 +157,7 @@ struct PressedShape: View {
                 shape.stroke(ink, style: style)
             } else {
                 shape.stroke(Color.white.opacity(0.32), style: style).offset(y: max(0.6, size / 34))
-                shape.stroke(tint.mix(with: .black, by: 0.45), style: style)
+                shape.stroke(tint.blend(with: .black, by: 0.45), style: style)
             }
         }
         .frame(width: size, height: size)
@@ -181,7 +181,7 @@ struct FolderArt<Contents: View>: View {
         let r = width * 0.075
         let tabH = h * 0.11
         let frontTop = h * 0.22
-        let back = tint.mix(with: .black, by: 0.16)
+        let back = tint.blend(with: .black, by: 0.16)
         ZStack(alignment: .topLeading) {
             UnevenRoundedRectangle(topLeadingRadius: r * 0.9, topTrailingRadius: r * 0.9, style: .continuous)
                 .fill(back)
@@ -196,7 +196,7 @@ struct FolderArt<Contents: View>: View {
                 .fill(tint)
                 .overlay {
                     if let m = mark ?? kind.map({ AnyShape(KindGlyph(kind: $0)) }) {
-                        PressedShape(shape: m, tint: tint, size: width * 0.27, ink: tint.mix(with: .black, by: 0.3))
+                        PressedShape(shape: m, tint: tint, size: width * 0.27, ink: tint.blend(with: .black, by: 0.3))
                             .offset(y: width * 0.01)
                     }
                 }
@@ -255,5 +255,6 @@ extension Brand {
         }
     }()
 
-    static let pointer = PointerStyle.image(Image(nsImage: cursorImage), hotSpot: UnitPoint(x: 6.0 / 32, y: 4.0 / 32))
+    @available(macOS 15.0, *)
+    static var pointer: PointerStyle { PointerStyle.image(Image(nsImage: cursorImage), hotSpot: UnitPoint(x: 6.0 / 32, y: 4.0 / 32)) }
 }

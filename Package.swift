@@ -5,7 +5,7 @@ let v5: [SwiftSetting] = [.swiftLanguageMode(.v5)]
 
 let package = Package(
     name: "Tidy",
-    platforms: [.macOS("26.0")],
+    platforms: [.macOS(.v14)],
     dependencies: [
         // updates for the direct download: EdDSA-signed, from an appcast on tidy.here
         .package(url: "https://github.com/sparkle-project/Sparkle", from: "2.6.0"),

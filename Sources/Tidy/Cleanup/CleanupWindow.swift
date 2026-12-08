@@ -18,7 +18,7 @@ struct CleanupWindow: View {
         }
         .navigationTitle(paneTitle)
         .navigationSubtitle(session.subtitle)
-        .pointerStyle(Brand.pointer)
+        .tidyPointer()
         .sheet(isPresented: Binding(get: { session.tags.creating }, set: { session.tags.creating = $0 })) {
             NewTagSheet(store: session.tags)
         }
@@ -252,7 +252,7 @@ struct OverviewView: View {
         Button(action: action) {
             Text("Tidy").font(.system(size: 16, weight: .semibold)).frame(maxWidth: .infinity)
         }
-        .buttonStyle(.glassProminent)
+        .glassProminentButton()
         .controlSize(.extraLarge)
         .keyboardShortcut(.return, modifiers: .command)
         .disabled(!enabled)
@@ -316,7 +316,7 @@ struct PlanRow<Art: View>: View {
             if let trailing {
                 Text(trailing).font(.system(size: 13, weight: .medium).monospacedDigit()).foregroundStyle(.secondary)
             }
-            Button("Review", action: review).buttonStyle(.glass).disabled(!enabled)
+            Button("Review", action: review).glassButton().disabled(!enabled)
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 14)
@@ -476,9 +476,9 @@ struct DoneView: View {
                 .frame(width: 420)
             }
             HStack(spacing: 10) {
-                Button("Undo") { session.undoApply() }.buttonStyle(.glass).controlSize(.large)
-                Button("Show in Finder") { NSWorkspace.shared.open(session.root) }.buttonStyle(.glass).controlSize(.large)
-                Button("Done") { WindowManager.shared.closeCleanup() }.buttonStyle(.glassProminent).controlSize(.large)
+                Button("Undo") { session.undoApply() }.glassButton().controlSize(.large)
+                Button("Show in Finder") { NSWorkspace.shared.open(session.root) }.glassButton().controlSize(.large)
+                Button("Done") { WindowManager.shared.closeCleanup() }.glassProminentButton().controlSize(.large)
             }
             .padding(.top, 6)
         }

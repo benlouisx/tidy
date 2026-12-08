@@ -1,6 +1,8 @@
 <!-- Public README. Internal development notes go in NOTES.md, which is not committed. -->
 # Tidy
 
+[![A cluttered Mac Desktop on the left, the same Desktop sorted into Screenshots, Screen Recordings, Images and Documents folders on the right, with the Tidy icon in the middle](docs/poster.jpg)](https://tidy.here)
+
 A tidy Mac in one click. Tidy sorts your Desktop and Downloads into folders, names screenshots by what's in them and sends duplicates to the Trash. Everything runs on your Mac, and Undo puts it all back.
 
 Website and download: [tidy.here](https://tidy.here). Free and open source; if Tidy helps, a star on this repo helps other people find it.

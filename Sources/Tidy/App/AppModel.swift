@@ -85,6 +85,23 @@ final class AppModel {
             applyThumbnail()
         }
     }
+    /// Cards, notes and questions come out of the notch (or the top middle of a screen without one),
+    /// and a file dragged up there is put away. Off: they show top right, as before.
+    var showInNotch: Bool {
+        didSet { env.defaults.set(showInNotch, forKey: "showInNotch"); Notch.shared.apply() }
+    }
+    /// Tidy's character in the notch. Off: plain symbols.
+    var notchCharacter: Bool {
+        didSet { env.defaults.set(notchCharacter, forKey: "notchCharacter"); Notch.shared.apply() }
+    }
+    /// Tidy's mark rests beside the notch all the time.
+    var notchRest: Bool {
+        didSet { env.defaults.set(notchRest, forKey: "notchRest"); Notch.shared.apply() }
+    }
+    /// Resting the pointer on the notch shows the files Tidy handled last.
+    var notchRecents: Bool {
+        didSet { env.defaults.set(notchRecents, forKey: "notchRecents"); Notch.shared.apply() }
+    }
     var sortDelay: Double {
         didSet { env.defaults.set(sortDelay, forKey: "sortDelay"); sorter?.delay = sortDelay }
     }
@@ -107,6 +124,10 @@ final class AppModel {
         showNamingCard = d.object(forKey: "showNamingCard") as? Bool ?? true
         showShotsRightAway = d.object(forKey: "showShotsRightAway") as? Bool ?? true
         renameDownloads = d.object(forKey: "renameDownloads") as? Bool ?? true
+        showInNotch = d.object(forKey: "showInNotch") as? Bool ?? true
+        notchCharacter = d.object(forKey: "notchCharacter") as? Bool ?? true
+        notchRecents = d.object(forKey: "notchRecents") as? Bool ?? true
+        notchRest = d.object(forKey: "notchRest") as? Bool ?? true
         sortDelay = d.object(forKey: "sortDelay") as? Double ?? 30
         hasOnboarded = d.bool(forKey: "hasOnboarded")
         recent = Array(history.runs.prefix(30))
@@ -137,6 +158,7 @@ final class AppModel {
             else { try? text.write(to: logURL, atomically: true, encoding: .utf8) }
         }
         trackFrontApp()
+        Notch.shared.apply()
         applySwitches()
         DockAgent.shared.start()
         refreshSummary()
@@ -168,6 +190,13 @@ final class AppModel {
         }
         // the notice Tidy shows when macOS's screenshot helper is stuck (Fix restarts nothing in a demo)
         if args.contains("--demo-stuck") { ScreenshotHelper.offerFix(demo: true) }
+        #if TIDY_DEV
+        // --demo-notch <note|peek|open|recents|ask>: that state of the notch, with no drag or pointer
+        if let i = args.firstIndex(of: "--demo-notch"), i + 1 < args.count {
+            let what = args[i + 1]
+            Task { try? await Task.sleep(for: .seconds(1)); Notch.shared.demo(what) }
+        }
+        #endif
     }
 
     private func applyThumbnail() {
@@ -244,7 +273,8 @@ final class AppModel {
     private func didSort(_ run: Run, _ category: Category) {
         record(run)
         let name = run.ops.last.map { URL(fileURLWithPath: $0.from).lastPathComponent } ?? ""
-        HUD.shared.show(symbol: category.symbol, text: "\(name) \u{2192} \(category.folderName)") { [weak self] in
+        let landed = run.ops.last?.to.map { URL(fileURLWithPath: $0) }
+        HUD.shared.show(symbol: category.symbol, text: "\(name) \u{2192} \(category.folderName)", file: landed) { [weak self] in
             self?.undo(run)
         }
     }

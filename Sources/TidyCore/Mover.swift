@@ -137,6 +137,13 @@ public struct Operation: Codable, Hashable, Sendable {
     public var from: String
     public var to: String?
     public var bytes: Int64 = 0
+
+    public init(op: Op, from: String, to: String?, bytes: Int64 = 0) {
+        self.op = op
+        self.from = from
+        self.to = to
+        self.bytes = bytes
+    }
 }
 
 /// Does the moving. Every change is returned as an Operation so it can be undone.

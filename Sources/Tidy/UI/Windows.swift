@@ -313,7 +313,21 @@ struct SettingsView: View {
             } header: {
                 Text("Notifications")
             } footer: {
-                Text("The card shows the file with its new name, top right: Name It Myself to change it, X to close. Off: a small notice at the top with Undo.")
+                Text("The card shows the file with its new name: Name It Myself to change it, X to close. Off: a small notice with Undo.")
+                    .font(.system(size: 11.5)).foregroundStyle(.secondary)
+            }
+            Section {
+                Toggle("Show Tidy in the notch", isOn: $model.showInNotch)
+                Toggle("Keep the Tidy logo beside the notch", isOn: $model.notchRest)
+                    .disabled(!model.showInNotch)
+                Toggle("Show the moving logo in cards and notices", isOn: $model.notchCharacter)
+                    .disabled(!model.showInNotch)
+                Toggle("Show recent files and folders when I point at the notch", isOn: $model.notchRecents)
+                    .disabled(!model.showInNotch)
+            } header: {
+                Text("Notch")
+            } footer: {
+                Text("Cards and notices come out of the notch, or the top middle of a screen without one. Drag a file from the Desktop or Downloads up to it and Tidy names it and puts it in its folder. Off: cards and notices show top right.")
                     .font(.system(size: 11.5)).foregroundStyle(.secondary)
             }
             Section {

@@ -51,11 +51,14 @@ final class HUD {
     private var hideTask: Task<Void, Never>?
     private var hold: Double = 5
 
-    func show(symbol: String, text: String, undo: (() -> Void)?) {
-        show(symbol: symbol, text: text, action: "Undo", hold: 5, run: undo)
+    func show(symbol: String, text: String, file: URL? = nil, undo: (() -> Void)?) {
+        show(symbol: symbol, text: text, action: "Undo", hold: 5, run: undo, file: file)
     }
 
-    func show(symbol: String, text: String, action: String, hold: Double, run: (() -> Void)?, tap: (() -> Void)? = nil) {
+    /// `file`: the file the note is about; in the notch its picture sits in the note and drags out.
+    func show(symbol: String, text: String, action: String, hold: Double, run: (() -> Void)?, tap: (() -> Void)? = nil, file: URL? = nil) {
+        // out of the notch when Tidy lives there and it's free; otherwise top right, as before
+        if Notch.shared.note(symbol: symbol, text: text, action: action, hold: hold, run: run, tap: tap, file: file) { return }
         self.hold = hold
         model.tap = tap
         if panel == nil {
@@ -275,6 +278,8 @@ final class Polaroid {
     private var card: PolaroidCard?
     private var dismissTask: Task<Void, Never>?
     private var resignToken: NSObjectProtocol?
+    /// The card that's up is inside the notch (Notch draws it), not in a panel of its own.
+    private var inNotch = false
 
     func present(image url: URL, original: String, preview: NSImage? = nil, isDocument: Bool = false) -> PolaroidCard {
         // a new card while you were typing on the old one: keep what you typed (or Tidy's name)
@@ -399,7 +404,8 @@ final class Polaroid {
     /// content animated (the picture arriving mid screenshot-drag) looped AppKit's layout until it
     /// threw and Tidy quit, leaving macOS's drag stuck as well.
     private func fit(_ c: PolaroidCard) {
-        guard let old = panel, card === c, !c.editing else { return }
+        // in the notch the shape follows the picture by itself, inside a panel that never changes size
+        guard !inNotch, let old = panel, card === c, !c.editing else { return }
         let size = RenameCardView.panelSize(aspect: c.aspect)
         let f = old.frame
         guard abs(f.width - size.width) > 0.5 || abs(f.height - size.height) > 0.5 else { return }
@@ -433,7 +439,7 @@ final class Polaroid {
         return p
     }
 
-    private func watchResign(_ p: FloatingPanel, _ c: PolaroidCard) {
+    private func watchResign(_ p: NSWindow, _ c: PolaroidCard) {
         // clicking into another app while typing finishes the name instead of leaving it hanging
         if let t = resignToken { NotificationCenter.default.removeObserver(t) }
         resignToken = NotificationCenter.default.addObserver(forName: NSWindow.didResignKeyNotification, object: p, queue: .main) { [weak c] _ in
@@ -444,6 +450,16 @@ final class Polaroid {
     private func show(_ c: PolaroidCard) {
         card = c
         c.shownAt = Date()
+        if Notch.shared.enabled {
+            panel?.orderOut(nil)
+            panel = nil
+            inNotch = true
+            Notch.shared.showCard(c)
+            if let w = Notch.shared.window { watchResign(w, c) }
+            c.shown = true
+            return
+        }
+        inNotch = false
         let size = RenameCardView.panelSize(aspect: c.aspect)
         let p = makePanel(for: c, size: size)
         if let screen = NSScreen.main {
@@ -482,6 +498,7 @@ final class Polaroid {
     /// clear margin around the card), so the pointer's position decides.
     private func isHeld(_ c: PolaroidCard) -> Bool {
         if c.editing { return true }
+        if inNotch { return Notch.shared.pointerOnIsland }
         guard c.hovering, let p = panel else { return false }
         let inset = RenameCardView.pad - 10
         return p.frame.insetBy(dx: inset, dy: inset).contains(NSEvent.mouseLocation)
@@ -495,6 +512,12 @@ final class Polaroid {
         let p = panel
         card = nil
         panel = nil
+        if inNotch {
+            inNotch = false
+            // the notch closes it (or the next card takes its place there)
+            if animated { Notch.shared.closeCard(c) }
+            return
+        }
         guard animated else { p?.orderOut(nil); return }
         withAnimation(.easeIn(duration: 0.22)) { c.shown = false }
         Task {
@@ -507,6 +530,7 @@ final class Polaroid {
         // the whole current name, so what you see in the box is exactly the file's name
         c.draft = c.name.map { Rules.splitExt($0).stem } ?? ""
         withAnimation(.easeOut(duration: 0.15)) { c.editing = true }
+        if inNotch { Notch.shared.focusForTyping(); return }
         panel?.makeKey()
         NSApp.activate()
     }
@@ -863,7 +887,8 @@ struct FileDrag: NSViewRepresentable {
 
         // the card's panel never takes focus; the first click still counts
         override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
-        override func resetCursorRects() { addCursorRect(bounds, cursor: .openHand) }
+        // the plain arrow over the picture, not a hand
+        override func resetCursorRects() { addCursorRect(bounds, cursor: .arrow) }
 
         override func mouseDown(with e: NSEvent) {
             if Self.recoverIfStuck(file: url?()) { return }
@@ -920,6 +945,12 @@ extension Polaroid {
 
 extension HUD {
     func clickActionForCheck() {
+        // the note may be in the notch
+        if Notch.shared.model.mode == .note, let run = Notch.shared.model.noteRun {
+            Notch.shared.closeNote()
+            run()
+            return
+        }
         guard let run = model.undo else { return }
         run()
         hide()

@@ -67,6 +67,8 @@ final class DockAgent {
     }
 
     func ask(detail: String, emphasis: String, primary: String, review: (() -> Void)?, action: @escaping () async -> String?) {
+        // with Tidy in the notch the question comes from there, not from the Dock
+        if Notch.shared.ask(text: detail, detail: emphasis, primary: primary, action: action) { return }
         if panel == nil {
             let p = FloatingPanel(size: size)
             let host = NSHostingView(rootView: DockTagView(model: model,

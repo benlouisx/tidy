@@ -56,6 +56,13 @@ struct TidyApp: App {
 final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         let args = Dev.args
+        #if TIDY_DEV
+        if let i = args.firstIndex(of: "--preview-notch"), i + 1 < args.count {
+            // every state of the notch drawn into a picture, off screen; nothing else starts
+            NotchPreview.run(image: URL(fileURLWithPath: args[i + 1]))
+            return
+        }
+        #endif
         if let i = args.firstIndex(of: "--name-test") {
             // names each file given, prints timings, quits (renames nothing)
             let files = args[(i + 1)...].map { URL(fileURLWithPath: $0) }
